@@ -1,12 +1,17 @@
 import type { CSSProperties } from 'react';
 
-const COVER_GRADIENTS = [
-  'linear-gradient(155deg, #1db954 0%, #0d4b24 100%)',
-  'linear-gradient(155deg, #e11d48 0%, #5b0c21 100%)',
-  'linear-gradient(155deg, #2563eb 0%, #172554 100%)',
-  'linear-gradient(155deg, #d97706 0%, #5c2808 100%)',
-  'linear-gradient(155deg, #0d9488 0%, #0f3f3c 100%)',
-  'linear-gradient(155deg, #9333ea 0%, #3b0764 100%)',
+interface CoverPalette {
+  bg: string;
+  fg: string;
+}
+
+const COVER_PALETTES: CoverPalette[] = [
+  { bg: '#1E2D3A', fg: '#F4F1EA' },
+  { bg: '#6F261D', fg: '#FAF6EF' },
+  { bg: '#27382B', fg: '#F2EFE8' },
+  { bg: '#3B3026', fg: '#F5EFE4' },
+  { bg: '#20201E', fg: '#EDE8DC' },
+  { bg: '#EAE3D4', fg: '#1C1A17' },
 ];
 
 function hashTitle(title: string): number {
@@ -23,8 +28,11 @@ interface BookCoverFallbackProps {
 }
 
 export function BookCoverFallback({ title, author }: BookCoverFallbackProps) {
-  const bg = COVER_GRADIENTS[hashTitle(title) % COVER_GRADIENTS.length];
-  const style = { '--cover-bg': bg } as CSSProperties;
+  const palette = COVER_PALETTES[hashTitle(title) % COVER_PALETTES.length];
+  const style = {
+    '--cover-bg': palette.bg,
+    '--cover-fg': palette.fg,
+  } as CSSProperties;
 
   return (
     <div className="book-cover-fallback" style={style}>

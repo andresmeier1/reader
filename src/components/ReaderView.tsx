@@ -46,18 +46,18 @@ const FONT_FAMILY_CSS: Record<ReaderFontFamily, string> = {
 function registerThemes(rendition: Rendition): void {
   rendition.themes.register('light', {
     body: {
-      background: '#ffffff',
-      color: '#121212',
+      background: '#faf8f4',
+      color: '#171614',
       'line-height': '1.68',
     },
     'a:link, a:visited': {
-      color: '#16a34a',
+      color: '#b93824',
     },
   });
 
   rendition.themes.register('sepia', {
     body: {
-      background: '#f4ecd8',
+      background: '#f3ead6',
       color: '#3a2d1d',
       'line-height': '1.68',
     },
@@ -68,12 +68,12 @@ function registerThemes(rendition: Rendition): void {
 
   rendition.themes.register('dark', {
     body: {
-      background: '#121212',
-      color: '#f3f4f6',
+      background: '#141311',
+      color: '#e6e1d6',
       'line-height': '1.68',
     },
     'a:link, a:visited': {
-      color: '#1ed760',
+      color: '#df5d47',
     },
   });
 }

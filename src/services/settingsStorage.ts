@@ -1,12 +1,12 @@
 import type { ReaderSettings } from '../domain/models';
 
-const SETTINGS_STORAGE_KEY = 'folio.reader.settings.v2';
-const APP_THEME_STORAGE_KEY = 'folio.app.theme.v2';
+const SETTINGS_STORAGE_KEY = 'folio.reader.settings.v3';
+const APP_THEME_STORAGE_KEY = 'folio.app.theme.v3';
 
-export type AppTheme = 'dark' | 'light';
+export type AppTheme = 'light' | 'dark';
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
-  theme: 'dark',
+  theme: 'light',
   fontSize: 100,
   fontFamily: 'serif',
   flow: 'paginated',
@@ -15,9 +15,9 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
 export function loadAppTheme(): AppTheme {
   try {
     const raw = window.localStorage.getItem(APP_THEME_STORAGE_KEY);
-    return raw === 'light' ? 'light' : 'dark';
+    return raw === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 

@@ -281,54 +281,51 @@ export function App() {
 
       <Header
         activeTab={activeTab}
-        books={books}
+        bookCount={books.length}
         isImporting={isImporting}
         appTheme={appTheme}
         onToggleAppTheme={handleToggleAppTheme}
         onSelectTab={setActiveTab}
-        onOpenBook={handleOpenBook}
         onImportFiles={handleImportFiles}
       />
 
-      <div className="main-stage">
-        <main className="main-content">
-          {banner ? (
-            <div
-              className={`status-banner ${
-                banner.kind === 'error'
-                  ? 'is-error'
-                  : banner.kind === 'info'
-                    ? 'is-info'
-                    : 'is-success'
-              }`}
-              role="status"
+      <main className="main-content">
+        {banner ? (
+          <div
+            className={`status-banner ${
+              banner.kind === 'error'
+                ? 'is-error'
+                : banner.kind === 'info'
+                  ? 'is-info'
+                  : 'is-success'
+            }`}
+            role="status"
+          >
+            <span>{banner.message}</span>
+            <button
+              type="button"
+              className="banner-close"
+              onClick={() => setBanner(null)}
+              aria-label="Dismiss notification"
             >
-              <span>{banner.message}</span>
-              <button
-                type="button"
-                className="banner-close"
-                onClick={() => setBanner(null)}
-                aria-label="Dismiss notification"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          ) : null}
+              <X size={16} />
+            </button>
+          </div>
+        ) : null}
 
-          {activeTab === 'library' ? (
-            <LibraryView
-              books={books}
-              isLoading={isLoadingLibrary}
-              onOpenBook={handleOpenBook}
-              onDeleteBook={handleDeleteBook}
-              onImportFiles={handleImportFiles}
-              onNavigateToCatalog={() => setActiveTab('catalog')}
-            />
-          ) : (
-            <CatalogView />
-          )}
-        </main>
-      </div>
+        {activeTab === 'library' ? (
+          <LibraryView
+            books={books}
+            isLoading={isLoadingLibrary}
+            onOpenBook={handleOpenBook}
+            onDeleteBook={handleDeleteBook}
+            onImportFiles={handleImportFiles}
+            onNavigateToCatalog={() => setActiveTab('catalog')}
+          />
+        ) : (
+          <CatalogView />
+        )}
+      </main>
 
       {activeReader ? (
         <ReaderView

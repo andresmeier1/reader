@@ -9,16 +9,17 @@ body,
 #root {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100vh;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--bg-frame);
+  background-color: var(--bg-app);
   color: var(--text-primary);
-  line-height: 1.45;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 button,
@@ -31,37 +32,35 @@ button {
   cursor: pointer;
 }
 
-/* Spotify 2-Column App Shell */
+/* Single-Column Top-Bar App Shell */
 .app-shell {
   min-height: 100vh;
-  height: 100vh;
-  padding: 8px;
-  gap: 8px;
-  display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
-  background-color: var(--bg-frame);
-}
-
-/* Left Sidebar */
-.sidebar {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 0;
+  background-color: var(--bg-app);
 }
 
-.sidebar-panel {
-  background-color: var(--bg-stage);
-  border-radius: 12px;
-  padding: 16px;
+/* Sticky Top Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--bg-header);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.sidebar-library-panel {
-  flex: 1;
-  min-height: 0;
+.header-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  min-height: 68px;
   display: flex;
-  flex-direction: column;
-  padding: 16px 12px 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -70,7 +69,7 @@ button {
   gap: 10px;
   border: none;
   background: transparent;
-  padding: 2px 4px 14px;
+  padding: 0;
   color: var(--text-primary);
 }
 
@@ -87,48 +86,45 @@ button {
 }
 
 .brand-title {
-  font-size: 1.38rem;
+  font-size: 1.42rem;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .nav-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 28px;
+  align-self: stretch;
 }
 
 .nav-tab {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
+  gap: 8px;
   border: none;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  padding: 10px 12px;
-  font-size: 0.98rem;
+  padding: 20px 2px;
+  font-size: 0.96rem;
   font-weight: 700;
-  text-align: left;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 
 .nav-tab:hover {
   color: var(--text-primary);
-  background: var(--bg-card);
 }
 
 .nav-tab.is-active {
   color: var(--text-primary);
-  background: var(--bg-card-hover);
+  border-bottom-color: var(--accent);
 }
 
 .nav-count {
-  margin-left: auto;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-chip);
   color: var(--text-secondary);
@@ -139,126 +135,24 @@ button {
   color: var(--accent-ink);
 }
 
-.sidebar-cta-wrap {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.sidebar-load-btn {
-  width: 100%;
-}
-
-.sidebar-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 10px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
-}
-
-.recent-books-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.recent-book-row {
+.header-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  padding: 7px 8px;
-  border-radius: 8px;
-  text-align: left;
-  transition: background-color 0.14s ease;
-}
-
-.recent-book-row:hover {
-  background: var(--bg-card-hover);
-}
-
-.recent-book-thumb {
-  width: 40px;
-  height: 48px;
-  border-radius: 4px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: var(--bg-card-hover);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-secondary);
-}
-
-.recent-book-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.recent-book-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.recent-book-title {
-  font-size: 0.88rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.recent-book-sub {
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-empty-hint {
-  padding: 12px 8px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.sidebar-footer {
-  padding-top: 10px;
-  margin-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .theme-toggle-btn {
-  width: 100%;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  font-weight: 600;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .theme-toggle-btn:hover {
@@ -266,25 +160,24 @@ button {
   background: var(--bg-card-hover);
 }
 
-/* Primary & Secondary Pill Buttons */
 .primary-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink-btn-bg);
+  color: var(--ink-btn-text);
   border: none;
   border-radius: 999px;
-  padding: 11px 20px;
-  font-size: 0.94rem;
+  padding: 10px 20px;
+  font-size: 0.92rem;
   font-weight: 700;
-  transition: background-color 0.15s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.12s ease;
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: scale(1.02);
+  background: var(--ink-btn-hover);
+  transform: translateY(-1px);
 }
 
 .primary-btn:disabled {
@@ -297,12 +190,12 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: transparent;
+  background: var(--bg-card);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   padding: 10px 20px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
   transition: background-color 0.14s ease, border-color 0.14s ease;
@@ -322,20 +215,13 @@ button {
   display: none;
 }
 
-/* Main Stage */
-.main-stage {
-  background-color: var(--bg-stage);
-  background-image: var(--bg-stage-glow);
-  background-repeat: no-repeat;
-  border-radius: 12px;
-  overflow-y: auto;
-  min-height: 0;
-}
-
+/* Main Content */
 .main-content {
-  max-width: 1320px;
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 32px 32px 56px;
+  padding: 32px 24px 56px;
 }
 
 .section-header {
@@ -349,9 +235,9 @@ button {
 
 .section-title {
   margin: 0;
-  font-size: clamp(1.95rem, 3vw, 2.6rem);
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   line-height: 1.08;
 }
 
@@ -401,24 +287,27 @@ button {
   align-items: center;
 }
 
-/* Spotify Media Card Grid */
+/* Spacious Media Cards Grid */
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px;
 }
 
 .book-card {
   background: var(--bg-card);
-  border-radius: 10px;
-  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 15px;
   display: flex;
   flex-direction: column;
-  transition: background-color 0.18s ease;
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.18s ease, transform 0.16s ease;
 }
 
 .book-card:hover {
   background: var(--bg-card-hover);
+  transform: translateY(-2px);
 }
 
 .cover-frame {
@@ -427,7 +316,7 @@ button {
   aspect-ratio: 2 / 3;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--bg-input);
+  background: var(--bg-chip);
   box-shadow: var(--shadow-cover);
 }
 
@@ -449,13 +338,13 @@ button {
   display: block;
 }
 
-/* Floating Green Action Button */
+/* Floating Vermilion Circular Action Button */
 .cover-fab {
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   border: none;
   background: var(--accent);
@@ -493,7 +382,7 @@ button {
   }
 }
 
-/* Bold Playlist-Style Fallback Covers */
+/* Warm Matte Print Fallback Covers */
 .book-cover-fallback {
   width: 100%;
   height: 100%;
@@ -502,23 +391,23 @@ button {
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  background: var(--cover-bg, linear-gradient(155deg, #1db954 0%, #0d4a25 100%));
-  color: #ffffff;
+  background: var(--cover-bg, #1e2d3a);
+  color: var(--cover-fg, #f4f1ea);
 }
 
 .book-cover-fallback-badge {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: 0.78;
 }
 
 .book-cover-fallback-title {
-  font-size: 1.28rem;
+  font-size: 1.24rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1.18;
+  line-height: 1.2;
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
@@ -528,7 +417,7 @@ button {
 .book-cover-fallback-author {
   font-size: 0.82rem;
   font-weight: 600;
-  opacity: 0.88;
+  opacity: 0.86;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -607,17 +496,19 @@ button {
   gap: 6px;
   padding: 9px 12px;
   border-radius: 999px;
-  border: none;
-  background: var(--bg-chip);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-app);
   color: var(--text-primary);
   font-size: 0.86rem;
   font-weight: 700;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .card-main-btn:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink-btn-bg);
+  border-color: var(--ink-btn-bg);
+  color: var(--ink-btn-text);
 }
 
 .card-main-btn:disabled {
@@ -629,30 +520,34 @@ button {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: none;
-  background: var(--bg-chip);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   flex-shrink: 0;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .quiet-icon-btn:hover {
   color: var(--text-primary);
-  background: var(--bg-chip-hover);
+  border-color: var(--border-strong);
+  background: var(--bg-chip);
 }
 
 .quiet-icon-btn.is-danger:hover {
   color: var(--danger);
+  border-color: var(--danger-border);
   background: var(--danger-soft);
 }
 
 /* Empty State */
 .empty-state {
   background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
   padding: 48px 32px;
   text-align: center;
@@ -694,7 +589,7 @@ button {
   flex-wrap: wrap;
 }
 
-/* Spotify Catalog Search & Chips */
+/* Catalog Pill Search & Language Chips */
 .catalog-controls {
   display: flex;
   align-items: center;
@@ -706,7 +601,7 @@ button {
 .search-input-wrap {
   flex: 1;
   min-width: 260px;
-  max-width: 560px;
+  max-width: 580px;
   position: relative;
   display: flex;
   align-items: center;
@@ -724,7 +619,7 @@ button {
   height: 48px;
   padding: 0 18px 0 46px;
   border-radius: 999px;
-  border: 2px solid transparent;
+  border: 1px solid var(--border-strong);
   background: var(--bg-input);
   color: var(--text-primary);
   font-size: 0.96rem;
@@ -736,14 +631,9 @@ button {
   color: var(--text-muted);
 }
 
-.search-input:hover {
-  background: var(--bg-card-hover);
-}
-
 .search-input:focus {
   outline: none;
   border-color: var(--text-primary);
-  background: var(--bg-card-hover);
 }
 
 .language-chips {
@@ -755,14 +645,15 @@ button {
 }
 
 .filter-chip {
-  border: none;
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
   padding: 8px 16px;
   background: var(--bg-chip);
   color: var(--text-primary);
   font-size: 0.86rem;
   font-weight: 600;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .filter-chip:hover {
@@ -770,8 +661,9 @@ button {
 }
 
 .filter-chip.is-active {
-  background: var(--text-primary);
-  color: var(--bg-stage);
+  background: var(--ink-btn-bg);
+  border-color: var(--ink-btn-bg);
+  color: var(--ink-btn-text);
 }
 
 .catalog-footnote {
@@ -821,13 +713,13 @@ button {
 
 .loading-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px;
 }
 
 .skeleton-card {
   height: 380px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: linear-gradient(
     90deg,
     var(--skeleton-base) 25%,
@@ -852,8 +744,8 @@ button {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(8px);
+  background: rgba(20, 19, 17, 0.78);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -889,18 +781,18 @@ button {
   z-index: 50;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  color: #121212;
+  background: #faf8f4;
+  color: #171614;
 }
 
 .reader-shell.theme-sepia {
-  background: #f4ecd8;
+  background: #f3ead6;
   color: #3a2d1d;
 }
 
 .reader-shell.theme-dark {
-  background: #121212;
-  color: #f3f4f6;
+  background: #141311;
+  color: #e6e1d6;
 }
 
 .reader-toolbar {
@@ -910,7 +802,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+  border-bottom: 1px solid rgba(128, 122, 110, 0.22);
   flex-shrink: 0;
 }
 
@@ -933,7 +825,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.3);
+  border: 1px solid rgba(128, 122, 110, 0.3);
   background: transparent;
   color: inherit;
   border-radius: 999px;
@@ -943,7 +835,7 @@ button {
 }
 
 .reader-icon-btn:hover:not(:disabled) {
-  background: rgba(128, 128, 128, 0.16);
+  background: rgba(128, 122, 110, 0.16);
 }
 
 .reader-icon-btn:disabled {
@@ -962,7 +854,7 @@ button {
 .reader-toc-drawer {
   width: 295px;
   max-width: 82vw;
-  border-right: 1px solid rgba(128, 128, 128, 0.22);
+  border-right: 1px solid rgba(128, 122, 110, 0.22);
   overflow-y: auto;
   padding: 18px;
   flex-shrink: 0;
@@ -1002,7 +894,7 @@ button {
 }
 
 .toc-item-btn:hover {
-  background: rgba(128, 128, 128, 0.16);
+  background: rgba(128, 122, 110, 0.16);
 }
 
 .reader-stage {
@@ -1031,8 +923,8 @@ button {
   width: 40px;
   height: 64px;
   border-radius: 999px;
-  border: 1px solid rgba(128, 128, 128, 0.24);
-  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 122, 110, 0.24);
+  background: rgba(128, 122, 110, 0.1);
   color: inherit;
   display: inline-flex;
   align-items: center;
@@ -1041,7 +933,7 @@ button {
 }
 
 .reader-nav-arrow:hover {
-  background: rgba(128, 128, 128, 0.24);
+  background: rgba(128, 122, 110, 0.24);
 }
 
 .reader-nav-arrow.is-prev {
@@ -1112,9 +1004,9 @@ button {
 }
 
 .segmented-btn.is-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink-btn-bg);
+  border-color: var(--ink-btn-bg);
+  color: var(--ink-btn-text);
 }
 
 .font-size-row {
@@ -1127,7 +1019,7 @@ button {
 .reader-footer {
   height: 40px;
   padding: 0 20px;
-  border-top: 1px solid rgba(128, 128, 128, 0.22);
+  border-top: 1px solid rgba(128, 122, 110, 0.22);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1144,55 +1036,20 @@ button {
   max-width: 75%;
 }
 
-/* Responsive Tablet & Mobile */
-@media (max-width: 860px) {
-  .app-shell {
-    height: auto;
-    min-height: 100vh;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-
-  .sidebar-library-panel {
-    display: none;
-  }
-
-  .sidebar-panel {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 12px 14px;
-  }
-
-  .brand {
-    padding: 0;
+@media (max-width: 760px) {
+  .header-inner {
+    padding: 10px 16px;
+    gap: 10px;
   }
 
   .nav-tabs {
-    flex-direction: row;
-    gap: 6px;
+    order: 3;
+    width: 100%;
+    gap: 18px;
   }
 
   .nav-tab {
-    width: auto;
-    padding: 8px 12px;
-    font-size: 0.9rem;
-  }
-
-  .sidebar-cta-wrap {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .sidebar-load-btn {
-    width: auto;
-    padding: 8px 14px;
+    padding: 10px 2px;
   }
 
   .main-content {
