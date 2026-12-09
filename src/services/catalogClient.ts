@@ -1,6 +1,7 @@
 import type {
   CatalogBook,
   CatalogPage,
+  CatalogSearchScope,
   CatalogSource,
   CatalogSourceFilter,
 } from '../domain/models';
@@ -131,6 +132,7 @@ export interface CatalogSearchParams {
   language?: string;
   page?: number;
   source?: CatalogSourceFilter;
+  searchScope?: CatalogSearchScope;
   signal?: AbortSignal;
 }
 
@@ -151,8 +153,35 @@ export function sanitizeLuceneQuery(raw: string): string {
     .trim();
 }
 
+export function buildAndLuceneClause(cleanedSearch: string): string {
+  const tokens = cleanedSearch.split(/\s+/).filter(Boolean);
+  return tokens.join(' AND ');
+}
+
+export function normalizeForMatch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function matchesAllTokens(haystack: string, query: string): boolean {
+  const tokens = normalizeForMatch(query)
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (tokens.length === 0) {
+    return true;
+  }
+  const normalizedTarget = normalizeForMatch(haystack);
+  return tokens.every((token) => normalizedTarget.includes(token));
+}
+
 export function buildArchiveSearchUrl(
-  params: Pick<CatalogSearchParams, 'search' | 'language' | 'page'> & {
+  params: Pick<
+    CatalogSearchParams,
+    'search' | 'language' | 'page' | 'searchScope'
+  > & {
     rows?: number;
   },
 ): string {
@@ -164,7 +193,15 @@ export function buildArchiveSearchUrl(
 
   const cleanedSearch = sanitizeLuceneQuery(params.search ?? '');
   if (cleanedSearch.length > 0) {
-    queryParts.push(`(title:(${cleanedSearch}) OR creator:(${cleanedSearch}))`);
+    const andClause = buildAndLuceneClause(cleanedSearch);
+    const scope = params.searchScope ?? 'both';
+    if (scope === 'author') {
+      queryParts.push(`creator:(${andClause})`);
+    } else if (scope === 'title') {
+      queryParts.push(`title:(${andClause})`);
+    } else {
+      queryParts.push(`(title:(${andClause}) OR creator:(${andClause}))`);
+    }
   }
 
   const languageKey = params.language?.trim().toLowerCase() ?? '';
@@ -191,13 +228,18 @@ export function buildArchiveSearchUrl(
 }
 
 export function buildOpenLibrarySearchUrl(
-  params: Pick<CatalogSearchParams, 'search' | 'language' | 'page'> & {
+  params: Pick<
+    CatalogSearchParams,
+    'search' | 'language' | 'page' | 'searchScope'
+  > & {
     limit?: number;
   },
 ): string {
   const queryParts: string[] = [];
   const trimmedSearch = params.search?.trim() ?? '';
-  if (trimmedSearch.length > 0) {
+  const scope = params.searchScope ?? 'both';
+
+  if (trimmedSearch.length > 0 && scope === 'both') {
     queryParts.push(trimmedSearch);
   }
   queryParts.push('ebook_access:public');
@@ -212,6 +254,11 @@ export function buildOpenLibrarySearchUrl(
 
   const url = new URL(OPENLIBRARY_SEARCH_URL);
   url.searchParams.set('q', queryParts.join(' '));
+  if (trimmedSearch.length > 0 && scope === 'author') {
+    url.searchParams.set('author', trimmedSearch);
+  } else if (trimmedSearch.length > 0 && scope === 'title') {
+    url.searchParams.set('title', trimmedSearch);
+  }
   url.searchParams.set(
     'fields',
     'key,title,author_name,cover_i,ia,language,ebook_access',
@@ -225,6 +272,7 @@ export function buildOpenLibrarySearchUrl(
 export function buildWikisourceSearchUrl(params: {
   search: string;
   subdomain: string;
+  searchScope?: CatalogSearchScope;
   page?: number;
   limit?: number;
 }): string {
@@ -232,11 +280,20 @@ export function buildWikisourceSearchUrl(params: {
   const limit = params.limit && params.limit > 0 ? params.limit : 8;
   const offset = (pageNumber - 1) * limit;
 
+  const trimmed = params.search.trim();
+  const scope = params.searchScope ?? 'both';
+  let srsearch = trimmed;
+  if (scope === 'title' && trimmed.length > 0) {
+    srsearch = trimmed.includes(' ') ? `intitle:"${trimmed}"` : `intitle:${trimmed}`;
+  } else if (scope === 'author' && trimmed.includes(' ')) {
+    srsearch = `"${trimmed}"`;
+  }
+
   const url = new URL(`https://${params.subdomain}.wikisource.org/w/api.php`);
   url.searchParams.set('action', 'query');
   url.searchParams.set('list', 'search');
   url.searchParams.set('srnamespace', '0');
-  url.searchParams.set('srsearch', params.search);
+  url.searchParams.set('srsearch', srsearch);
   url.searchParams.set('srlimit', String(limit));
   url.searchParams.set('sroffset', String(offset));
   url.searchParams.set('format', 'json');
@@ -312,6 +369,7 @@ async function fetchArchiveSource(
     search: params.search,
     language: params.language,
     page: pageNumber,
+    searchScope: params.searchScope,
     rows,
   });
 
@@ -364,6 +422,7 @@ async function fetchOpenLibrarySource(
     search: params.search,
     language: params.language,
     page: pageNumber,
+    searchScope: params.searchScope,
     limit,
   });
 
@@ -422,6 +481,7 @@ async function fetchOpenLibrarySource(
 async function fetchSingleWikisourceSubdomain(
   subdomain: string,
   searchTerm: string,
+  searchScope: CatalogSearchScope,
   page: number,
   limit: number,
   signal?: AbortSignal,
@@ -429,6 +489,7 @@ async function fetchSingleWikisourceSubdomain(
   const requestUrl = buildWikisourceSearchUrl({
     search: searchTerm,
     subdomain,
+    searchScope,
     page,
     limit,
   });
@@ -498,11 +559,13 @@ async function fetchWikisourceSource(
     langKey && WIKISOURCE_DEFAULT_TERM[langKey] ? [langKey] : ['es', 'en'];
 
   const perSubdomainLimit = Math.max(4, Math.ceil(limit / subdomains.length));
+  const scope = params.searchScope ?? 'both';
   const settled = await Promise.allSettled(
     subdomains.map((sub) =>
       fetchSingleWikisourceSubdomain(
         sub,
         trimmedSearch || WIKISOURCE_DEFAULT_TERM[sub] || 'novel',
+        trimmedSearch ? scope : 'both',
         pageNumber,
         perSubdomainLimit,
         params.signal,
@@ -559,6 +622,8 @@ async function fetchGutendexSource(
 
     const payload = (await response.json()) as GutendexResponse;
     const books: CatalogBook[] = [];
+    const trimmedSearch = params.search?.trim() ?? '';
+    const scope = params.searchScope ?? 'both';
 
     for (const item of payload.results ?? []) {
       const epubUrl = extractGutendexEpubUrl(item.formats ?? {});
@@ -568,6 +633,18 @@ async function fetchGutendexSource(
         item.authors && item.authors.length > 0
           ? item.authors.map((a) => formatGutendexAuthor(a.name))
           : ['Unknown author'];
+
+      if (trimmedSearch.length > 0) {
+        if (
+          scope === 'author' &&
+          !matchesAllTokens(authors.join(' '), trimmedSearch)
+        ) {
+          continue;
+        }
+        if (scope === 'title' && !matchesAllTokens(item.title, trimmedSearch)) {
+          continue;
+        }
+      }
 
       books.push({
         id: `gutenberg:${item.id}`,

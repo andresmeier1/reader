@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type {
   CatalogBook,
   CatalogPage,
+  CatalogSearchScope,
   CatalogSourceFilter,
 } from '../domain/models';
 import {
@@ -43,6 +44,8 @@ function triggerBrowserDownload(url: string): void {
 export function CatalogView() {
   const [queryInput, setQueryInput] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
+  const [searchTitle, setSearchTitle] = useState(true);
+  const [searchAuthor, setSearchAuthor] = useState(true);
   const [sourceFilter, setSourceFilter] = useState<CatalogSourceFilter>('all');
   const [language, setLanguage] = useState('');
   const [page, setPage] = useState(1);
@@ -56,6 +59,20 @@ export function CatalogView() {
 
   const downloadUrlCacheRef = useRef<Map<string, string>>(new Map());
 
+  const searchScope: CatalogSearchScope =
+    searchTitle && searchAuthor
+      ? 'both'
+      : searchAuthor
+        ? 'author'
+        : 'title';
+
+  const searchPlaceholder =
+    searchScope === 'author'
+      ? 'Search by author (e.g. Bram Stoker, Cervantes, Verne)...'
+      : searchScope === 'title'
+        ? 'Search by book title (e.g. Dracula, Don Quijote)...'
+        : 'Search by title or author (e.g. Quijote, Bram Stoker)...';
+
   useEffect(() => {
     const controller = new AbortController();
     setIsLoading(true);
@@ -66,6 +83,7 @@ export function CatalogView() {
       language,
       page,
       source: sourceFilter,
+      searchScope,
       signal: controller.signal,
     })
       .then((result) => {
@@ -90,7 +108,27 @@ export function CatalogView() {
     return () => {
       controller.abort();
     };
-  }, [submittedQuery, language, page, sourceFilter, retryToken]);
+  }, [submittedQuery, language, page, sourceFilter, searchScope, retryToken]);
+
+  const handleToggleTitle = () => {
+    setPage(1);
+    if (searchTitle && !searchAuthor) {
+      setSearchTitle(false);
+      setSearchAuthor(true);
+    } else {
+      setSearchTitle((prev) => !prev);
+    }
+  };
+
+  const handleToggleAuthor = () => {
+    setPage(1);
+    if (searchAuthor && !searchTitle) {
+      setSearchAuthor(false);
+      setSearchTitle(true);
+    } else {
+      setSearchAuthor((prev) => !prev);
+    }
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -175,10 +213,36 @@ export function CatalogView() {
             type="search"
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="What do you want to read? (Quijote, Austen, Verne...)"
+            placeholder={searchPlaceholder}
             className="search-input"
             aria-label="Search free EPUB books"
           />
+        </div>
+
+        <div
+          className="search-scope-group"
+          role="group"
+          aria-label="Search fields"
+        >
+          <label className={`scope-checkbox ${searchTitle ? 'is-checked' : ''}`}>
+            <input
+              type="checkbox"
+              checked={searchTitle}
+              onChange={handleToggleTitle}
+            />
+            <span>Title</span>
+          </label>
+
+          <label
+            className={`scope-checkbox ${searchAuthor ? 'is-checked' : ''}`}
+          >
+            <input
+              type="checkbox"
+              checked={searchAuthor}
+              onChange={handleToggleAuthor}
+            />
+            <span>Author</span>
+          </label>
         </div>
 
         <button type="submit" className="primary-btn">

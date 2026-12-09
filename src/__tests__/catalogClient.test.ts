@@ -32,6 +32,28 @@ describe('catalogClient', () => {
     );
     expect(archiveUrl.searchParams.get('rows')).toBe(String(CATALOG_PAGE_SIZE));
 
+    const archiveAuthorUrl = new URL(
+      buildArchiveSearchUrl({
+        search: 'bram stoker',
+        searchScope: 'author',
+      }),
+    );
+    expect(archiveAuthorUrl.searchParams.get('q')).toContain(
+      'creator:(bram AND stoker)',
+    );
+    expect(archiveAuthorUrl.searchParams.get('q')).not.toContain('title:(');
+
+    const archiveTitleUrl = new URL(
+      buildArchiveSearchUrl({
+        search: 'don quijote',
+        searchScope: 'title',
+      }),
+    );
+    expect(archiveTitleUrl.searchParams.get('q')).toContain(
+      'title:(don AND quijote)',
+    );
+    expect(archiveTitleUrl.searchParams.get('q')).not.toContain('creator:(');
+
     const openLibUrl = new URL(
       buildOpenLibrarySearchUrl({ search: 'quijote', language: 'es', page: 1 }),
     );
@@ -42,6 +64,23 @@ describe('catalogClient', () => {
       'quijote ebook_access:public language:spa',
     );
 
+    const openLibAuthorUrl = new URL(
+      buildOpenLibrarySearchUrl({
+        search: 'bram stoker',
+        searchScope: 'author',
+      }),
+    );
+    expect(openLibAuthorUrl.searchParams.get('author')).toBe('bram stoker');
+    expect(openLibAuthorUrl.searchParams.get('q')).toBe('ebook_access:public');
+
+    const openLibTitleUrl = new URL(
+      buildOpenLibrarySearchUrl({
+        search: 'dracula',
+        searchScope: 'title',
+      }),
+    );
+    expect(openLibTitleUrl.searchParams.get('title')).toBe('dracula');
+
     const wikiUrl = new URL(
       buildWikisourceSearchUrl({ search: 'quijote', subdomain: 'es', page: 1 }),
     );
@@ -49,6 +88,26 @@ describe('catalogClient', () => {
       'https://es.wikisource.org/w/api.php',
     );
     expect(wikiUrl.searchParams.get('origin')).toBe('*');
+
+    const wikiTitleUrl = new URL(
+      buildWikisourceSearchUrl({
+        search: 'don quijote',
+        subdomain: 'es',
+        searchScope: 'title',
+      }),
+    );
+    expect(wikiTitleUrl.searchParams.get('srsearch')).toBe(
+      'intitle:"don quijote"',
+    );
+
+    const wikiAuthorUrl = new URL(
+      buildWikisourceSearchUrl({
+        search: 'bram stoker',
+        subdomain: 'en',
+        searchScope: 'author',
+      }),
+    );
+    expect(wikiAuthorUrl.searchParams.get('srsearch')).toBe('"bram stoker"');
 
     const gutendexUrl = buildGutendexSearchUrl({
       search: 'dracula',
@@ -58,6 +117,52 @@ describe('catalogClient', () => {
     expect(gutendexUrl).toBe(
       'https://gutendex.com/books/?search=dracula&languages=en&page=2',
     );
+  });
+
+  it('filters Project Gutenberg results by author when searchScope is author', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          count: 2,
+          next: null,
+          results: [
+            {
+              id: 345,
+              title: 'Dracula',
+              authors: [{ name: 'Stoker, Bram' }],
+              languages: ['en'],
+              formats: {
+                'application/epub+zip':
+                  'https://www.gutenberg.org/ebooks/345.epub.images',
+              },
+              download_count: 50000,
+            },
+            {
+              id: 999,
+              title: 'Biography of Bram Stoker',
+              authors: [{ name: 'Someone Else' }],
+              languages: ['en'],
+              formats: {
+                'application/epub+zip':
+                  'https://www.gutenberg.org/ebooks/999.epub.images',
+              },
+              download_count: 100,
+            },
+          ],
+        }),
+      }),
+    );
+
+    const page = await searchCatalog({
+      search: 'bram stoker',
+      source: 'gutenberg',
+      searchScope: 'author',
+    });
+
+    expect(page.books).toHaveLength(1);
+    expect(page.books[0].title).toBe('Dracula');
   });
 
   it('federates results across multiple sources and tolerates individual source failures', async () => {

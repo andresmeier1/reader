@@ -24,6 +24,8 @@ export type CatalogSource =
 
 export type CatalogSourceFilter = 'all' | CatalogSource;
 
+export type CatalogSearchScope = 'both' | 'title' | 'author';
+
 export interface CatalogBook {
   id: string;
   source: CatalogSource;
