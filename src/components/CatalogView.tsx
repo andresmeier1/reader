@@ -8,12 +8,12 @@ import {
 import { BookCoverFallback } from './BookCoverFallback';
 
 const LANGUAGE_OPTIONS = [
-  { value: '', label: 'All languages' },
-  { value: 'es', label: 'Spanish (es)' },
-  { value: 'en', label: 'English (en)' },
-  { value: 'fr', label: 'French (fr)' },
-  { value: 'de', label: 'German (de)' },
-  { value: 'pt', label: 'Portuguese (pt)' },
+  { value: '', label: 'All' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'en', label: 'English' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'pt', label: 'Portuguese' },
 ];
 
 function triggerBrowserDownload(url: string): void {
@@ -134,46 +134,47 @@ export function CatalogView() {
             Free Public-Domain Catalog
           </h1>
           <p className="section-subtitle">
-            Internet Archive open EPUB collection — download a file and drop it
-            anywhere here to read.
+            Search Internet Archive for free EPUB editions and drop them
+            straight into Folio.
           </p>
         </div>
       </div>
 
       <form className="catalog-controls" onSubmit={handleSubmit}>
         <div className="search-input-wrap">
-          <Search size={16} className="search-input-icon" aria-hidden="true" />
+          <Search size={18} className="search-input-icon" aria-hidden="true" />
           <input
             type="search"
             value={queryInput}
             onChange={(event) => setQueryInput(event.target.value)}
-            placeholder="Search by title or author (e.g. Quijote, Austen, Verne)..."
+            placeholder="What do you want to read? (Quijote, Austen, Verne...)"
             className="search-input"
             aria-label="Search free EPUB books"
           />
         </div>
 
-        <select
-          value={language}
-          onChange={(event) => handleLanguageChange(event.target.value)}
-          className="language-select"
-          aria-label="Filter by language"
-        >
-          {LANGUAGE_OPTIONS.map((option) => (
-            <option key={option.value || 'all'} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-
-        <button type="submit" className="catalog-search-btn">
+        <button type="submit" className="primary-btn">
           Search
         </button>
       </form>
 
+      <div className="language-chips" role="group" aria-label="Filter by language">
+        {LANGUAGE_OPTIONS.map((option) => (
+          <button
+            key={option.value || 'all'}
+            type="button"
+            className={`filter-chip ${language === option.value ? 'is-active' : ''}`}
+            onClick={() => handleLanguageChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       <p className="catalog-footnote">
-        Downloads save directly to your device; drag the <code>.epub</code> onto
-        this window or use <strong>Load EPUB</strong> to open it.
+        Click <strong>Download EPUB</strong> on any book, then drag the{' '}
+        <code>.epub</code> file onto this window or click{' '}
+        <strong>Load EPUB</strong> to start reading.
       </p>
 
       {downloadNotice ? (
@@ -211,11 +212,10 @@ export function CatalogView() {
         </div>
       ) : catalogPage && catalogPage.books.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-kicker">No Results</div>
-          <h2>No matching EPUBs found.</h2>
+          <h2>No matching EPUBs found</h2>
           <p>
             Try another keyword, remove punctuation, or switch the language
-            filter to All languages.
+            filter back to All.
           </p>
         </div>
       ) : catalogPage ? (
@@ -228,8 +228,8 @@ export function CatalogView() {
               const isResolving = resolvingBookId === book.id;
 
               return (
-                <article key={book.id} className="book-item">
-                  <div className="book-cover-btn" style={{ cursor: 'default' }}>
+                <article key={book.id} className="book-card">
+                  <div className="cover-frame">
                     {showCoverImage ? (
                       <img
                         src={book.coverUrl!}
@@ -244,9 +244,20 @@ export function CatalogView() {
                         author={authorsLabel}
                       />
                     )}
+
+                    <button
+                      type="button"
+                      className="cover-fab"
+                      disabled={isResolving}
+                      onClick={() => void handleDownloadBook(book)}
+                      aria-label={`Download ${book.title}`}
+                      title="Download EPUB"
+                    >
+                      <Download size={20} strokeWidth={2.4} />
+                    </button>
                   </div>
 
-                  <div className="book-meta">
+                  <div className="book-card-body">
                     <h2 className="book-card-title" title={book.title}>
                       {book.title}
                     </h2>
@@ -261,18 +272,18 @@ export function CatalogView() {
                         </span>
                       ))}
                       <span className="download-count">
-                        {book.downloadCount.toLocaleString()} dl
+                        {book.downloadCount.toLocaleString()} downloads
                       </span>
                     </div>
 
-                    <div className="book-actions-row">
+                    <div className="book-card-actions">
                       <button
                         type="button"
-                        className="book-action-btn"
+                        className="card-main-btn"
                         disabled={isResolving}
                         onClick={() => void handleDownloadBook(book)}
                       >
-                        <Download size={14} />
+                        <Download size={15} />
                         <span>
                           {isResolving ? 'Preparing...' : 'Download EPUB'}
                         </span>
@@ -286,7 +297,7 @@ export function CatalogView() {
                         title="Open item page on Internet Archive"
                         aria-label={`View ${book.title} on Internet Archive`}
                       >
-                        <ExternalLink size={14} />
+                        <ExternalLink size={15} />
                       </a>
                     </div>
                   </div>
@@ -303,7 +314,6 @@ export function CatalogView() {
               onClick={() => {
                 if (catalogPage.prevPage) {
                   setPage(catalogPage.prevPage);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
             >
@@ -317,7 +327,6 @@ export function CatalogView() {
               onClick={() => {
                 if (catalogPage.nextPage) {
                   setPage(catalogPage.nextPage);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
             >

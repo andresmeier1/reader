@@ -1,4 +1,4 @@
-import { BookOpen, Globe, Trash2, Upload } from 'lucide-react';
+import { BookOpen, Globe, Play, Trash2, Upload } from 'lucide-react';
 import { useRef, type ChangeEvent } from 'react';
 import type { BookSummary } from '../domain/models';
 import { BookCoverFallback } from './BookCoverFallback';
@@ -37,8 +37,8 @@ export function LibraryView({
             Your Library
           </h1>
           <p className="section-subtitle">
-            Stored locally in your browser. Drop any .epub file anywhere on this
-            page to open it.
+            Pick up where you left off, or drag and drop any .epub file anywhere
+            to add it.
           </p>
         </div>
       </div>
@@ -51,12 +51,14 @@ export function LibraryView({
         </div>
       ) : books.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-kicker">Local Shelf · IndexedDB</div>
-          <h2>A quiet shelf for your books.</h2>
+          <div className="empty-state-icon" aria-hidden="true">
+            <BookOpen size={28} strokeWidth={2.2} />
+          </div>
+          <h2>Build your reading queue</h2>
           <p>
-            Load an EPUB file from your computer to read offline with saved
-            reading progress, or explore thousands of free public-domain
-            editions in the Free Catalog.
+            Load an EPUB from your computer to read offline with automatic
+            progress tracking, or browse thousands of free books in Free
+            Catalog.
           </p>
           <div className="empty-state-actions">
             <input
@@ -72,7 +74,7 @@ export function LibraryView({
               className="primary-btn"
               onClick={() => emptyInputRef.current?.click()}
             >
-              <Upload size={15} />
+              <Upload size={16} strokeWidth={2.4} />
               <span>Load EPUB File</span>
             </button>
             <button
@@ -80,7 +82,7 @@ export function LibraryView({
               className="secondary-btn"
               onClick={onNavigateToCatalog}
             >
-              <Globe size={15} />
+              <Globe size={16} />
               <span>Browse Free Catalog</span>
             </button>
           </div>
@@ -90,28 +92,40 @@ export function LibraryView({
           {books.map((book) => {
             const actionLabel = book.lastCfi ? 'Continue' : 'Read';
             return (
-              <article key={book.id} className="book-item">
-                <button
-                  type="button"
-                  className="book-cover-btn"
-                  onClick={() => onOpenBook(book.id)}
-                  aria-label={`Open ${book.title}`}
-                >
-                  {book.coverDataUrl ? (
-                    <img
-                      src={book.coverDataUrl}
-                      alt={`Cover of ${book.title}`}
-                      className="book-cover-img"
-                    />
-                  ) : (
-                    <BookCoverFallback
-                      title={book.title}
-                      author={book.author}
-                    />
-                  )}
-                </button>
+              <article key={book.id} className="book-card">
+                <div className="cover-frame">
+                  <button
+                    type="button"
+                    className="book-cover-btn"
+                    onClick={() => onOpenBook(book.id)}
+                    aria-label={`Open ${book.title}`}
+                  >
+                    {book.coverDataUrl ? (
+                      <img
+                        src={book.coverDataUrl}
+                        alt={`Cover of ${book.title}`}
+                        className="book-cover-img"
+                      />
+                    ) : (
+                      <BookCoverFallback
+                        title={book.title}
+                        author={book.author}
+                      />
+                    )}
+                  </button>
 
-                <div className="book-meta">
+                  <button
+                    type="button"
+                    className="cover-fab"
+                    onClick={() => onOpenBook(book.id)}
+                    aria-label={`${actionLabel} ${book.title}`}
+                    title={actionLabel}
+                  >
+                    <Play size={20} fill="currentColor" strokeWidth={0} />
+                  </button>
+                </div>
+
+                <div className="book-card-body">
                   <h2 className="book-card-title" title={book.title}>
                     {book.title}
                   </h2>
@@ -132,13 +146,13 @@ export function LibraryView({
                     </div>
                   </div>
 
-                  <div className="book-actions-row">
+                  <div className="book-card-actions">
                     <button
                       type="button"
-                      className="book-action-btn"
+                      className="card-main-btn"
                       onClick={() => onOpenBook(book.id)}
                     >
-                      <BookOpen size={14} />
+                      <BookOpen size={15} />
                       <span>{actionLabel}</span>
                     </button>
                     <button
@@ -148,7 +162,7 @@ export function LibraryView({
                       title="Remove from library"
                       onClick={() => onDeleteBook(book.id)}
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
                 </div>

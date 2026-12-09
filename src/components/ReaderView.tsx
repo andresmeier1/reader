@@ -39,25 +39,25 @@ interface ReaderViewProps {
 
 const FONT_FAMILY_CSS: Record<ReaderFontFamily, string> = {
   serif: "'Literata', 'Iowan Old Style', Georgia, serif",
-  sans: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  mono: "'IBM Plex Mono', Consolas, monospace",
+  sans: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  mono: "ui-monospace, 'Cascadia Code', Consolas, monospace",
 };
 
 function registerThemes(rendition: Rendition): void {
   rendition.themes.register('light', {
     body: {
-      background: '#faf8f4',
-      color: '#171614',
+      background: '#ffffff',
+      color: '#121212',
       'line-height': '1.68',
     },
     'a:link, a:visited': {
-      color: '#b93824',
+      color: '#16a34a',
     },
   });
 
   rendition.themes.register('sepia', {
     body: {
-      background: '#f3ead6',
+      background: '#f4ecd8',
       color: '#3a2d1d',
       'line-height': '1.68',
     },
@@ -68,12 +68,12 @@ function registerThemes(rendition: Rendition): void {
 
   rendition.themes.register('dark', {
     body: {
-      background: '#141311',
-      color: '#e6e1d6',
+      background: '#121212',
+      color: '#f3f4f6',
       'line-height': '1.68',
     },
     'a:link, a:visited': {
-      color: '#df5d47',
+      color: '#1ed760',
     },
   });
 }
