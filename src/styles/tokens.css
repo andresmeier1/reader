@@ -1,0 +1,86 @@
+:root {
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
+  --font-serif: 'Literata', 'Iowan Old Style', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+
+  /* Light Mode — Uncoated Book Paper & Carbon Ink */
+  --bg-app: #f4f1ea;
+  --bg-recess: #eae5da;
+  --bg-surface: #faf8f4;
+  --bg-hover: #efeae0;
+
+  --text-primary: #171614;
+  --text-secondary: #5c574f;
+  --text-muted: #8a8377;
+
+  --rule: #ddd6c8;
+  --rule-strong: #bdb5a5;
+
+  --ink-btn-bg: #171614;
+  --ink-btn-hover: #2d2b27;
+  --ink-btn-text: #faf8f4;
+
+  --accent: #b93824;
+  --accent-hover: #972b1b;
+  --accent-soft: #f1dfd9;
+
+  --danger: #9f1f1f;
+  --danger-soft: #f9e8e8;
+  --danger-border: #e3b9b9;
+  --success: #245c3c;
+  --success-soft: #e7f2eb;
+  --success-border: #b8d8c5;
+
+  --skeleton-base: #e9e3d7;
+  --skeleton-highlight: #f2ede3;
+
+  --shadow-book: 0 1px 2px rgba(23, 22, 20, 0.08),
+    0 10px 22px -10px rgba(23, 22, 20, 0.22);
+  --shadow-book-hover: 0 4px 8px rgba(23, 22, 20, 0.1),
+    0 18px 30px -12px rgba(23, 22, 20, 0.28);
+  --shadow-popover: 0 12px 32px -8px rgba(23, 22, 20, 0.22);
+
+  --radius-sharp: 3px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-app: #141311;
+  --bg-recess: #1d1b18;
+  --bg-surface: #1a1916;
+  --bg-hover: #24221e;
+
+  --text-primary: #ede9e0;
+  --text-secondary: #9c968b;
+  --text-muted: #6e6960;
+
+  --rule: #2a2823;
+  --rule-strong: #3e3b34;
+
+  --ink-btn-bg: #ede9e0;
+  --ink-btn-hover: #dcd6c9;
+  --ink-btn-text: #141311;
+
+  --accent: #df5d47;
+  --accent-hover: #eb7864;
+  --accent-soft: #311f1b;
+
+  --danger: #f08a8a;
+  --danger-soft: #2c1818;
+  --danger-border: #5a2b2b;
+  --success: #86cfa3;
+  --success-soft: #17291f;
+  --success-border: #2c523c;
+
+  --skeleton-base: #1f1d19;
+  --skeleton-highlight: #292721;
+
+  --shadow-book: 0 2px 4px rgba(0, 0, 0, 0.35),
+    0 12px 24px -10px rgba(0, 0, 0, 0.6);
+  --shadow-book-hover: 0 6px 12px rgba(0, 0, 0, 0.45),
+    0 20px 34px -12px rgba(0, 0, 0, 0.75);
+  --shadow-popover: 0 16px 38px -8px rgba(0, 0, 0, 0.68);
+}
