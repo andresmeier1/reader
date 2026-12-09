@@ -16,14 +16,26 @@ export interface BookFileRecord {
   data: ArrayBuffer;
 }
 
+export type CatalogSource =
+  | 'archive'
+  | 'openlibrary'
+  | 'wikisource'
+  | 'gutenberg';
+
+export type CatalogSourceFilter = 'all' | CatalogSource;
+
 export interface CatalogBook {
   id: string;
+  source: CatalogSource;
+  sourceLabel: string;
   title: string;
   authors: string[];
   languages: string[];
-  downloadCount: number;
+  downloadCount: number | null;
   coverUrl: string | null;
   detailsUrl: string;
+  directEpubUrl?: string | null;
+  archiveIds?: string[];
 }
 
 export interface CatalogPage {
@@ -31,6 +43,8 @@ export interface CatalogPage {
   nextPage: number | null;
   prevPage: number | null;
   books: CatalogBook[];
+  activeSources: CatalogSource[];
+  failedSources: CatalogSource[];
 }
 
 export type ReaderTheme = 'light' | 'sepia' | 'dark';

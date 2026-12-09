@@ -1,14 +1,27 @@
 import { Download, ExternalLink, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { CatalogBook, CatalogPage } from '../domain/models';
+import type {
+  CatalogBook,
+  CatalogPage,
+  CatalogSourceFilter,
+} from '../domain/models';
 import {
-  resolveEpubDownloadUrl,
+  CATALOG_SOURCE_LABELS,
+  resolveBookDownloadUrl,
   searchCatalog,
 } from '../services/catalogClient';
 import { BookCoverFallback } from './BookCoverFallback';
 
+const SOURCE_OPTIONS: Array<{ value: CatalogSourceFilter; label: string }> = [
+  { value: 'all', label: 'All sources' },
+  { value: 'archive', label: 'Internet Archive' },
+  { value: 'openlibrary', label: 'Open Library' },
+  { value: 'wikisource', label: 'Wikisource' },
+  { value: 'gutenberg', label: 'Project Gutenberg' },
+];
+
 const LANGUAGE_OPTIONS = [
-  { value: '', label: 'All' },
+  { value: '', label: 'All languages' },
   { value: 'es', label: 'Spanish' },
   { value: 'en', label: 'English' },
   { value: 'fr', label: 'French' },
@@ -30,6 +43,7 @@ function triggerBrowserDownload(url: string): void {
 export function CatalogView() {
   const [queryInput, setQueryInput] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
+  const [sourceFilter, setSourceFilter] = useState<CatalogSourceFilter>('all');
   const [language, setLanguage] = useState('');
   const [page, setPage] = useState(1);
   const [catalogPage, setCatalogPage] = useState<CatalogPage | null>(null);
@@ -51,6 +65,7 @@ export function CatalogView() {
       search: submittedQuery,
       language,
       page,
+      source: sourceFilter,
       signal: controller.signal,
     })
       .then((result) => {
@@ -75,12 +90,17 @@ export function CatalogView() {
     return () => {
       controller.abort();
     };
-  }, [submittedQuery, language, page, retryToken]);
+  }, [submittedQuery, language, page, sourceFilter, retryToken]);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setPage(1);
     setSubmittedQuery(queryInput.trim());
+  };
+
+  const handleSourceChange = (nextSource: CatalogSourceFilter) => {
+    setPage(1);
+    setSourceFilter(nextSource);
   };
 
   const handleLanguageChange = (nextLanguage: string) => {
@@ -99,13 +119,13 @@ export function CatalogView() {
 
     setResolvingBookId(book.id);
     try {
-      const epubUrl = await resolveEpubDownloadUrl(book.id);
+      const epubUrl = await resolveBookDownloadUrl(book);
       if (epubUrl) {
         downloadUrlCacheRef.current.set(book.id, epubUrl);
         triggerBrowserDownload(epubUrl);
       } else {
         setDownloadNotice(
-          `No direct unencrypted EPUB file was found for "${book.title}". Opened its Internet Archive page in a new tab.`,
+          `No direct unencrypted EPUB file was found for "${book.title}". Opened its repository page in a new tab.`,
         );
         window.open(book.detailsUrl, '_blank', 'noopener,noreferrer');
       }
@@ -126,6 +146,13 @@ export function CatalogView() {
     );
   };
 
+  const activeSourceNames = (catalogPage?.activeSources ?? [])
+    .map((s) => CATALOG_SOURCE_LABELS[s])
+    .join(', ');
+  const failedSourceNames = (catalogPage?.failedSources ?? [])
+    .map((s) => CATALOG_SOURCE_LABELS[s])
+    .join(', ');
+
   return (
     <section aria-labelledby="catalog-heading">
       <div className="section-header">
@@ -134,8 +161,9 @@ export function CatalogView() {
             Free Public-Domain Catalog
           </h1>
           <p className="section-subtitle">
-            Search Internet Archive for free EPUB editions and drop them
-            straight into Folio.
+            Search across Internet Archive, Open Library, Wikisource, and
+            Project Gutenberg — download an EPUB and drop it anywhere here to
+            read.
           </p>
         </div>
       </div>
@@ -158,23 +186,56 @@ export function CatalogView() {
         </button>
       </form>
 
-      <div className="language-chips" role="group" aria-label="Filter by language">
-        {LANGUAGE_OPTIONS.map((option) => (
-          <button
-            key={option.value || 'all'}
-            type="button"
-            className={`filter-chip ${language === option.value ? 'is-active' : ''}`}
-            onClick={() => handleLanguageChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="filter-stack">
+        <div
+          className="language-chips"
+          role="group"
+          aria-label="Filter by repository"
+        >
+          {SOURCE_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`filter-chip ${sourceFilter === option.value ? 'is-active' : ''}`}
+              onClick={() => handleSourceChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="language-chips"
+          role="group"
+          aria-label="Filter by language"
+        >
+          {LANGUAGE_OPTIONS.map((option) => (
+            <button
+              key={option.value || 'all'}
+              type="button"
+              className={`filter-chip ${language === option.value ? 'is-active' : ''}`}
+              onClick={() => handleLanguageChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <p className="catalog-footnote">
-        Click <strong>Download EPUB</strong> on any book, then drag the{' '}
-        <code>.epub</code> file onto this window or click{' '}
-        <strong>Load EPUB</strong> to start reading.
+        Click <strong>Download EPUB</strong> on any edition, then drag the{' '}
+        <code>.epub</code> file onto this window or use{' '}
+        <strong>Load EPUB</strong>.
+        {catalogPage && !isLoading && activeSourceNames ? (
+          <>
+            {' '}
+            Showing results from <strong>{activeSourceNames}</strong>
+            {failedSourceNames
+              ? ` (${failedSourceNames} timed out or unavailable)`
+              : ''}
+            .
+          </>
+        ) : null}
       </p>
 
       {downloadNotice ? (
@@ -214,8 +275,8 @@ export function CatalogView() {
         <div className="empty-state">
           <h2>No matching EPUBs found</h2>
           <p>
-            Try another keyword, remove punctuation, or switch the language
-            filter back to All.
+            Try another keyword, switch to <strong>All sources</strong>, or set
+            the language filter to <strong>All languages</strong>.
           </p>
         </div>
       ) : catalogPage ? (
@@ -266,14 +327,17 @@ export function CatalogView() {
                     </p>
 
                     <div className="catalog-meta-row">
-                      {book.languages.slice(0, 2).map((lang) => (
+                      <span className="source-pill">{book.sourceLabel}</span>
+                      {book.languages.slice(0, 1).map((lang) => (
                         <span key={lang} className="meta-pill">
                           {lang}
                         </span>
                       ))}
-                      <span className="download-count">
-                        {book.downloadCount.toLocaleString()} downloads
-                      </span>
+                      {book.downloadCount !== null ? (
+                        <span className="download-count">
+                          {book.downloadCount.toLocaleString()} dl
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="book-card-actions">
@@ -294,8 +358,8 @@ export function CatalogView() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="quiet-icon-btn"
-                        title="Open item page on Internet Archive"
-                        aria-label={`View ${book.title} on Internet Archive`}
+                        title={`Open on ${book.sourceLabel}`}
+                        aria-label={`View ${book.title} on ${book.sourceLabel}`}
                       >
                         <ExternalLink size={15} />
                       </a>

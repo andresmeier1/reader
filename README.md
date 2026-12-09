@@ -7,11 +7,11 @@ A 100% client-side (zero-backend) web application for reading `.epub` ebooks dir
 - **Local EPUB Import**: Load `.epub` files via the file picker or by dragging and dropping anywhere in the app.
 - **Persistent Browser Library**: Stores books, extracted covers, metadata, and reading progress locally in IndexedDB.
 - **Full EPUB Reader**: Supports paginated and scrolled reading modes, Light / Sepia / Dark themes, adjustable font size and font family, interactive table of contents, and keyboard arrow navigation.
-- **Free Public-Domain Catalog**: Searches the Internet Archive public-domain catalog by title, author, and language, resolving direct EPUB downloads without needing a backend proxy.
+- **Free Public-Domain Catalog**: Federated parallel search across **Internet Archive**, **Open Library**, **Wikisource** (WS-Export), and **Project Gutenberg** (Gutendex) by title, author, source, and language.
 
 ## Architecture Note (Zero-Backend CORS Flow)
 
-`archive.org/advancedsearch.php` and `archive.org/metadata/{id}/files` expose open CORS headers (`Access-Control-Allow-Origin: *`), allowing direct browser catalog search and `.epub` file resolution. By triggering a direct browser download for the `.epub` file and letting the user drag-and-drop or load the downloaded file locally, the app operates completely statically with no backend server.
+All four catalog APIs (`archive.org`, `openlibrary.org`, `*.wikisource.org`, and `gutendex.com`) expose open CORS headers for JSON search requests directly from the browser. By resolving direct EPUB download links (`archive.org/download/...`, `ws-export.wmcloud.org`, and `gutenberg.org`) and letting the user drag-and-drop or load the downloaded `.epub` file locally, the app runs 100% statically with zero backend server.
 
 ## Tech Stack
 

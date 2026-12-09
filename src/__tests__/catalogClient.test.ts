@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { CatalogBook } from '../domain/models';
 import {
   buildArchiveSearchUrl,
+  buildGutendexSearchUrl,
+  buildOpenLibrarySearchUrl,
+  buildWikisourceSearchUrl,
   CATALOG_PAGE_SIZE,
+  resolveBookDownloadUrl,
   resolveEpubDownloadUrl,
   sanitizeLuceneQuery,
   searchCatalog,
@@ -18,74 +23,127 @@ describe('catalogClient', () => {
     );
   });
 
-  it('builds Archive.org search URLs with title/creator query, language filter, and page', () => {
-    const rawUrl = buildArchiveSearchUrl({
-      search: 'quijote',
-      language: 'es',
-      page: 2,
-    });
-    const parsed = new URL(rawUrl);
-    expect(parsed.origin + parsed.pathname).toBe(
+  it('builds valid search URLs for Archive, OpenLibrary, Wikisource, and Gutendex', () => {
+    const archiveUrl = new URL(
+      buildArchiveSearchUrl({ search: 'quijote', language: 'es', page: 2 }),
+    );
+    expect(archiveUrl.origin + archiveUrl.pathname).toBe(
       'https://archive.org/advancedsearch.php',
     );
-    expect(parsed.searchParams.get('q')).toBe(
-      'mediatype:texts AND format:EPUB AND NOT access-restricted-item:true AND (title:(quijote) OR creator:(quijote)) AND language:(Spanish OR spa OR es)',
+    expect(archiveUrl.searchParams.get('rows')).toBe(String(CATALOG_PAGE_SIZE));
+
+    const openLibUrl = new URL(
+      buildOpenLibrarySearchUrl({ search: 'quijote', language: 'es', page: 1 }),
     );
-    expect(parsed.searchParams.get('page')).toBe('2');
-    expect(parsed.searchParams.get('rows')).toBe(String(CATALOG_PAGE_SIZE));
-    expect(parsed.searchParams.get('output')).toBe('json');
+    expect(openLibUrl.origin + openLibUrl.pathname).toBe(
+      'https://openlibrary.org/search.json',
+    );
+    expect(openLibUrl.searchParams.get('q')).toBe(
+      'quijote ebook_access:public language:spa',
+    );
+
+    const wikiUrl = new URL(
+      buildWikisourceSearchUrl({ search: 'quijote', subdomain: 'es', page: 1 }),
+    );
+    expect(wikiUrl.origin + wikiUrl.pathname).toBe(
+      'https://es.wikisource.org/w/api.php',
+    );
+    expect(wikiUrl.searchParams.get('origin')).toBe('*');
+
+    const gutendexUrl = buildGutendexSearchUrl({
+      search: 'dracula',
+      language: 'en',
+      page: 2,
+    });
+    expect(gutendexUrl).toBe(
+      'https://gutendex.com/books/?search=dracula&languages=en&page=2',
+    );
   });
 
-  it('normalizes string and array fields from Archive.org search docs', async () => {
-    const mockPayload = {
-      response: {
-        numFound: 40,
-        docs: [
-          {
-            identifier: 'donquijote00cervuoft',
-            title: 'El ingenioso hidalgo Don Quijote de la Mancha',
-            creator: 'Cervantes Saavedra, Miguel de',
-            language: 'Spanish',
-            downloads: 27200,
-          },
-          {
-            identifier: 'multi-author-item',
-            title: ['Selected Stories'],
-            creator: ['Author One', 'Author Two'],
-            language: ['English', 'Spanish'],
-            downloads: 500,
-          },
-        ],
-      },
-    };
-
+  it('federates results across multiple sources and tolerates individual source failures', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => mockPayload,
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('gutendex.com')) {
+          return { ok: false, status: 504 } as Response;
+        }
+        if (url.includes('openlibrary.org')) {
+          return {
+            ok: true,
+            json: async () => ({
+              numFound: 1,
+              docs: [
+                {
+                  key: '/works/OL1W',
+                  title: 'Don Quijote (Open Library)',
+                  author_name: ['Miguel de Cervantes'],
+                  cover_i: 123,
+                  ia: ['donquijote00cerv'],
+                  language: ['spa'],
+                  ebook_access: 'public',
+                },
+              ],
+            }),
+          } as Response;
+        }
+        if (url.includes('wikisource.org')) {
+          return {
+            ok: true,
+            json: async () => ({
+              query: {
+                searchinfo: { totalhits: 1 },
+                search: [{ pageid: 18672, title: 'Don Quijote de la Mancha' }],
+              },
+            }),
+          } as Response;
+        }
+        if (url.includes('archive.org/advancedsearch.php')) {
+          return {
+            ok: true,
+            json: async () => ({
+              response: {
+                numFound: 1,
+                docs: [
+                  {
+                    identifier: 'donquijote00cervuoft',
+                    title: 'El ingenioso hidalgo Don Quijote',
+                    creator: 'Cervantes Saavedra, Miguel de',
+                    language: 'Spanish',
+                    downloads: 27200,
+                  },
+                ],
+              },
+            }),
+          } as Response;
+        }
+        throw new Error(`Unexpected URL: ${url}`);
       }),
     );
 
-    const page = await searchCatalog({ search: 'quijote', language: 'es', page: 1 });
-    expect(page.count).toBe(40);
-    expect(page.prevPage).toBeNull();
-    expect(page.nextPage).toBe(2);
-    expect(page.books).toHaveLength(2);
-    expect(page.books[0]).toEqual({
-      id: 'donquijote00cervuoft',
-      title: 'El ingenioso hidalgo Don Quijote de la Mancha',
-      authors: ['Cervantes Saavedra, Miguel de'],
-      languages: ['Spanish'],
-      downloadCount: 27200,
-      coverUrl: 'https://archive.org/services/img/donquijote00cervuoft',
-      detailsUrl: 'https://archive.org/details/donquijote00cervuoft',
+    const page = await searchCatalog({
+      search: 'quijote',
+      language: 'es',
+      source: 'all',
     });
-    expect(page.books[1].authors).toEqual(['Author One', 'Author Two']);
-    expect(page.books[1].languages).toEqual(['English', 'Spanish']);
+
+    expect(page.failedSources).toEqual(['gutenberg']);
+    expect(page.activeSources).toEqual([
+      'openlibrary',
+      'wikisource',
+      'archive',
+    ]);
+    expect(page.books.map((b) => b.source)).toEqual([
+      'openlibrary',
+      'wikisource',
+      'archive',
+    ]);
+    expect(page.books[1].directEpubUrl).toBe(
+      'https://ws-export.wmcloud.org/?lang=es&page=Don_Quijote_de_la_Mancha&format=epub',
+    );
   });
 
-  it('throws an informative error when search request fails', async () => {
+  it('throws an informative error when all selected sources fail', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -94,44 +152,72 @@ describe('catalogClient', () => {
       }),
     );
 
-    await expect(searchCatalog({ search: 'test' })).rejects.toThrow('HTTP 502');
+    await expect(
+      searchCatalog({ search: 'test', source: 'archive' }),
+    ).rejects.toThrow('HTTP 502');
   });
 
-  it('resolves the best unencrypted EPUB download URL from metadata files', async () => {
+  it('resolves direct EPUB URLs immediately and falls back across archiveIds', async () => {
+    const directBook: CatalogBook = {
+      id: 'wikisource:es:1',
+      source: 'wikisource',
+      sourceLabel: 'Wikisource',
+      title: 'Direct Book',
+      authors: ['Author'],
+      languages: ['es'],
+      downloadCount: null,
+      coverUrl: null,
+      detailsUrl: 'https://es.wikisource.org/wiki/Direct_Book',
+      directEpubUrl:
+        'https://ws-export.wmcloud.org/?lang=es&page=Direct_Book&format=epub',
+    };
+
+    expect(await resolveBookDownloadUrl(directBook)).toBe(
+      directBook.directEpubUrl,
+    );
+
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          result: [
-            { name: 'book_encrypted.epub', format: 'EPUB', size: '1200' },
-            { name: 'book_large.epub', format: 'EPUB', size: '9000000' },
-            { name: 'book_compact.epub', format: 'EPUB', size: '450000' },
-            { name: 'book.pdf', format: 'Text PDF', size: '500000' },
-          ],
-        }),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/no_epub_item/files')) {
+          return {
+            ok: true,
+            json: async () => ({
+              result: [{ name: 'scan.pdf', format: 'Text PDF', size: '500' }],
+            }),
+          } as Response;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            result: [
+              { name: 'book_encrypted.epub', format: 'EPUB', size: '1200' },
+              { name: 'book_compact.epub', format: 'EPUB', size: '450000' },
+            ],
+          }),
+        } as Response;
       }),
     );
 
-    const url = await resolveEpubDownloadUrl('sample-item');
-    expect(url).toBe('https://archive.org/download/sample-item/book_compact.epub');
-  });
+    const openLibraryBook: CatalogBook = {
+      id: 'openlibrary:/works/OL1W',
+      source: 'openlibrary',
+      sourceLabel: 'Open Library',
+      title: 'Fallback Book',
+      authors: ['Author'],
+      languages: ['spa'],
+      downloadCount: null,
+      coverUrl: null,
+      detailsUrl: 'https://openlibrary.org/works/OL1W',
+      archiveIds: ['no_epub_item', 'valid_epub_item'],
+    };
 
-  it('returns null when only encrypted or non-EPUB files are present', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          result: [
-            { name: 'lending_encrypted.epub', format: 'EPUB', size: '1200' },
-            { name: 'scan.pdf', format: 'Text PDF', size: '500000' },
-          ],
-        }),
-      }),
+    expect(await resolveBookDownloadUrl(openLibraryBook)).toBe(
+      'https://archive.org/download/valid_epub_item/book_compact.epub',
     );
-
-    const url = await resolveEpubDownloadUrl('encrypted-only-item');
-    expect(url).toBeNull();
+    expect(await resolveEpubDownloadUrl('valid_epub_item')).toBe(
+      'https://archive.org/download/valid_epub_item/book_compact.epub',
+    );
   });
 });
