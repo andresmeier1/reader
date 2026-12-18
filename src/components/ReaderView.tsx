@@ -43,7 +43,18 @@ const FONT_FAMILY_CSS: Record<ReaderFontFamily, string> = {
   mono: "ui-monospace, 'Cascadia Code', Consolas, monospace",
 };
 
-function registerThemes(rendition: Rendition): void {
+function registerThemes(rendition: Rendition, isFixedLayout: boolean): void {
+  if (!isFixedLayout) {
+    rendition.themes.default({
+      body: {
+        'text-align': 'justify !important',
+      },
+      'p, li, blockquote': {
+        'text-align': 'justify !important',
+      },
+    });
+  }
+
   rendition.themes.register('light', {
     body: {
       background: '#faf8f4',
@@ -356,7 +367,7 @@ export function ReaderView({
         rendition.on('relocated', handleRelocated);
         rendition.on('keydown', handleIframeKeyDown);
 
-        registerThemes(rendition);
+        registerThemes(rendition, fixed);
         applyReaderTypography(rendition, settingsRef.current, fixed);
 
         const firstReadableHref =
